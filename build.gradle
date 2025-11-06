@@ -1,0 +1,63 @@
+plugins {
+    id "java"
+    id "org.springframework.boot" version "3.2.4"
+    id "io.spring.dependency-management" version "1.1.4"
+}
+
+group = "com.example"
+version = "0.0.1-SNAPSHOT"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+
+ext {
+    set("h2Version", "2.2.224")
+}
+
+dependencies {
+    implementation "org.springframework.boot:spring-boot-starter-web"
+    implementation "org.springframework.boot:spring-boot-starter-data-jpa"
+
+    runtimeOnly "com.h2database:h2"
+
+    testImplementation "org.springframework.boot:spring-boot-starter-test"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
+}
+
+
+tasks.register("runTestDataInitializer") {
+    group = "application"
+    description = "Sends POST /api/messages requests to fill DB with test messages. Run while bootRun is active."
+
+    doLast {
+        println "Sending test data to http://localhost:8080/api/messages"
+
+        def messages = [
+                "Test message #1 from Gradle",
+                "Test message #2 from Gradle",
+                "Test message #3 from Gradle"
+        ]
+
+        messages.each { msg ->
+            exec {
+                commandLine "curl",
+                        "-X", "POST",
+                        "-H", "Content-Type: application/json",
+                        "-d", """{"content":"${msg}","username":"gradle"}""",
+                        "http://localhost:8080/api/messages"
+            }
+        }
+    }
+}
